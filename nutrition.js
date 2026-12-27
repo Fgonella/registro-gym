@@ -10,7 +10,7 @@ const FOOD = {
   arroz: ['Arroz cocido', 2.7, 28, 0.3], patata: ['Patata hervida', 2, 18, 0.1], pasta: ['Pasta cocida', 5.5, 31, 1],
   pan: ['Pan integral', 9, 45, 3], avena: ['Avena', 13, 60, 7], platano: ['Plátano', 1.1, 23, 0.3],
   fruta: ['Fruta', 0.6, 13, 0.2], miel: ['Miel', 0.3, 82, 0], aceite: ['Aceite de oliva', 0, 0, 100],
-  nueces: ['Frutos secos', 18, 12, 55], verdura: ['Ensalada o verdura', 1.5, 4, 0.2],
+  galleta: ['Galletas de arroz (≈8 g cada una)', 8, 81, 3], nueces: ['Frutos secos', 18, 12, 55], verdura: ['Ensalada o verdura', 1.5, 4, 0.2],
 };
 // Cada opción: p/c/f = alimento que se ajusta a tu objetivo; fixed = cantidad fija en gramos.
 const MEALS = {
@@ -18,6 +18,7 @@ const MEALS = {
     { label: 'Skyr y plátano', p: 'skyr', c: 'platano', fixed: {} },
     { label: 'Tostada con miel y pavo', p: 'pavo', c: 'pan', fixed: { miel: 15 } }] },
   desayuno: { name: 'Desayuno (post-gym)', options: [
+    { label: 'Huevos, claras y galletas de arroz + café o té', p: 'claras', c: 'galleta', fixed: { huevo: 110, fruta: 150, miel: 20 } },
     { label: 'Avena con whey y fruta', p: 'whey', c: 'avena', f: 'nueces', fixed: { fruta: 150 } },
     { label: 'Tostadas con huevos y claras', p: 'claras', c: 'pan', f: 'aceite', fixed: { huevo: 110, fruta: 150 } }] },
   almuerzo: { name: 'Almuerzo (trabajo)', options: [
