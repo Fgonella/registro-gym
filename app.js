@@ -1,0 +1,426 @@
+'use strict';
+
+/* ───────── Plan: rutina y reglas de progresión ───────── */
+// [nombre, series, reps, reps iniciales, descanso s, paso kg, progresionGradual]
+const DAYS = {
+  'Push A': [
+    ['Press pecho máquina', 4, '6-8', 8, 150, 2.5], ['Press inclinado máquina', 3, '8-10', 10, 120, 2.5],
+    ['Press hombro máquina', 3, '8-10', 10, 120, 2.5], ['Pec deck', 3, '12-15', 12, 75, 2.5],
+    ['Lateral en máquina', 4, '12-15', 12, 60, 2.5], ['Tríceps polea sentado', 3, '10-12', 12, 75, 2.5]],
+  'Pull A': [
+    ['Jalón al pecho', 4, '8-10', 10, 120, 2.5], ['Remo pecho apoyado', 4, '8-10', 10, 120, 2.5],
+    ['Pullover en máquina', 3, '10-12', 12, 90, 2.5], ['Reverse pec deck', 3, '12-15', 15, 60, 2.5],
+    ['Curl predicador máquina', 3, '8-12', 10, 75, 2.5], ['Curl martillo sentado', 3, '10-12', 12, 75, 2]],
+  'Brazos': [
+    ['Press hombro máquina', 3, '8-10', 10, 120, 2.5], ['Lateral en máquina', 4, '12-20', 15, 60, 2.5],
+    ['Reverse pec deck', 3, '15', 15, 60, 2.5], ['Curl predicador máquina', 3, '8-12', 10, 75, 2.5],
+    ['Tríceps polea sentado', 3, '10-12', 12, 75, 2.5], ['Curl martillo sentado', 2, '10-12', 12, 75, 2],
+    ['Tríceps sobre cabeza', 2, '12-15', 12, 75, 2.5]],
+  'Legs': [
+    ['Peso muerto rumano', 3, '8-10', 8, 150, 2.5, true], ['Extensión de cuádriceps', 4, '12-15', 15, 90, 2.5],
+    ['Prensa rango tolerado', 3, '10-12', 12, 150, 5], ['Curl femoral sentado', 3, '10-12', 10, 90, 2.5, true],
+    ['Abductores máquina', 3, '15', 15, 60, 2.5], ['Aductores máquina', 3, '15', 15, 60, 2.5],
+    ['Gemelos sentado', 4, '12-15', 15, 60, 2.5]],
+  'Push B': [
+    ['Press inclinado Smith', 4, '6-10', 8, 150, 2.5], ['Fondos en máquina', 3, '8-10', 10, 120, 2.5],
+    ['Press hombro Smith', 3, '8-10', 10, 120, 2.5], ['Cruce poleas sentado', 3, '12-15', 12, 75, 2.5],
+    ['Lateral en polea', 4, '12-20', 15, 60, 1.25], ['Tríceps sobre cabeza', 3, '10-15', 12, 75, 2.5]],
+  'Pull B': [
+    ['Jalón agarre neutro', 4, '8-10', 10, 120, 2.5], ['Remo unilateral apoyado', 4, '8-12', 10, 90, 2.5],
+    ['Pullover en polea', 3, '12', 12, 90, 2.5], ['Face pull sentado', 3, '15', 15, 60, 2.5],
+    ['Curl inclinado', 3, '10-12', 12, 75, 2], ['Curl en máquina', 3, '12-15', 12, 60, 2.5]],
+};
+const WARMUP = ['Movilidad de cadera y hombro', 'Activaciones', 'Abdominales (3 ejercicios)', 'Hiperextensiones'];
+const START = '2026-12-28';
+const PHASES = ['Adaptación', 'Hipertrofia', 'Descarga', 'Fuerza', 'Test'];
+const MAIN = ['Press pecho máquina', 'Jalón al pecho', 'Remo pecho apoyado', 'Press inclinado Smith', 'Press hombro máquina', 'Press hombro Smith'];
+
+const weekRaw = d => Math.floor((Date.parse(d) - Date.parse(START)) / 604800000) + 1;
+const weekNo = d => Math.max(1, Math.min(12, weekRaw(d)));
+const phaseOf = w => w <= 1 ? 0 : w <= 6 ? 1 : w === 7 ? 2 : w <= 11 ? 3 : 4;
+const dayFor = d => {
+  const wd = new Date(d + 'T12:00:00').getDay();
+  return [null, 'Push A', 'Pull A', weekNo(d) <= 2 ? 'Brazos' : 'Legs', 'Push B', 'Pull B', null][wd];
+};
+
+function planFor(date, x) {
+  const [name, baseSets, baseRange, baseReps, baseRest, step, ham] = x;
+  const w = weekNo(date), f = phaseOf(w), main = MAIN.includes(name);
+  let sets = baseSets, range = baseRange, reps = baseReps, rest = baseRest;
+  let rir = [2, w < 5 ? 2 : 1, 3, w < 10 ? 2 : 1, 1][f];
+  if (main && f === 0) { range = '8-10'; reps = 10; }
+  if (main && f === 1) { range = '8-10'; reps = 8; if (w >= 5) sets += 1; }
+  if (main && f === 3) { range = '4-6'; reps = 5; sets = 5; rest = 180; }
+  if (main && f === 4) { range = '3-5'; reps = 4; sets = 3; rest = 180; }
+  if (f === 2 || (f === 4 && !main)) sets = Math.ceil(sets / 2);
+  if (ham && w <= 4) rir = 3;
+  const bounds = range.split('-').map(Number);
+  return { name, w, f, sets, range, reps, rest, rir, step, main, ham, low: bounds[0], top: bounds[bounds.length - 1] };
+}
+
+/* ───────── Datos (solo en este teléfono) ───────── */
+const KEY = 'registro-gym:v1';
+const empty = () => ({ version: 1, sessions: {}, body: {} });
+let db = load();
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    return raw ? clean(raw) : empty();
+  } catch { return empty(); }
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch { toast('No se pudo guardar: revisa el espacio del teléfono'); }
+}
+// Acepta solo la forma esperada (datos guardados o copia importada).
+function clean(raw) {
+  if (!raw || raw.version !== 1 || typeof raw.sessions !== 'object') throw new Error('formato');
+  const out = empty(), isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const num = v => Number.isFinite(v) && v >= 0 && v < 2000;
+  for (const [d, s] of Object.entries(raw.sessions || {})) {
+    if (!isDate(d) || !s) continue;
+    const ex = {};
+    for (const x of Object.values(DAYS).flat()) {
+      const sets = s.ex?.[x[0]];
+      if (Array.isArray(sets)) ex[x[0]] = sets.filter(p => Array.isArray(p) && num(p[0]) && num(p[1])).map(p => [p[0], p[1]]);
+    }
+    out.sessions[d] = {
+      day: DAYS[s.day] ? s.day : (dayFor(d) || 'Push A'), ex,
+      warm: WARMUP.map((_, i) => !!s.warm?.[i]),
+      spin: ['alta', 'suave'].includes(s.spin) ? s.spin : null,
+    };
+  }
+  for (const [d, m] of Object.entries(raw.body || {})) {
+    if (!isDate(d) || !m) continue;
+    const row = {};
+    for (const k of ['peso', 'brazo', 'pecho', 'muslo']) if (num(m[k]) && m[k] > 0) row[k] = m[k];
+    if (Object.keys(row).length) out.body[d] = row;
+  }
+  return out;
+}
+
+const session = date => db.sessions[date];
+function ensure(date, day) {
+  return db.sessions[date] ??= { day, ex: {}, warm: WARMUP.map(() => false), spin: null };
+}
+const pastOf = (name, date) => Object.keys(db.sessions).filter(d => d < date && db.sessions[d].ex[name]?.length).sort().map(d => [d, db.sessions[d].ex[name]]);
+const DEF = {};
+for (const x of Object.values(DAYS).flat()) DEF[x[0]] ??= x;
+// 1RM estimado (Epley) sumando las reps en reserva objetivo de ese día, para comparar bloques entre sí.
+const e1rm = (date, name, sets) => {
+  const { rir } = planFor(date, DEF[name]);
+  return Math.max(0, ...sets.map(([kg, reps]) => kg > 0 ? kg * (1 + (reps + rir) / 30) : 0));
+};
+
+// Mismo bloque = doble progresión; bloque nuevo = desde el 1RM estimado; descarga = -10 %.
+function suggest(date, p) {
+  const past = pastOf(p.name, date);
+  if (!past.length) return { kg: null, reps: p.reps };
+  const [ld, sets] = past[past.length - 1];
+  const round = kg => Math.round(kg / p.step) * p.step;
+  const top = Math.max(...sets.map(s => s[0]));
+  if (p.f === 2) return { kg: round(top * (phaseOf(weekNo(ld)) === 2 ? 1 : 0.9)), reps: p.reps };
+  if (phaseOf(weekNo(ld)) !== p.f) {
+    const best = Math.max(...past.map(e => e1rm(e[0], p.name, e[1])));
+    return { kg: round(best / (1 + (p.reps + p.rir) / 30)), reps: p.reps };
+  }
+  const up = sets.length >= p.sets && sets.every(s => s[1] >= p.top);
+  return up ? { kg: top + p.step, reps: p.low } : { kg: top, reps: Math.min(p.top, sets[0][1] + 1) };
+}
+// Línea base: semanas 1-2, o la primera sesión si el ejercicio empieza después.
+function progress(name) {
+  const all = pastOf(name, '9999-99-99').map(([d, s]) => ({ d, v: e1rm(d, name, s) })).filter(p => p.v > 0);
+  if (!all.length) return null;
+  const early = all.filter(p => weekNo(p.d) <= 2);
+  const base = early.length ? Math.max(...early.map(p => p.v)) : all[0].v;
+  const last = all[all.length - 1].v;
+  return { all, base, last, pct: (last / base - 1) * 100 };
+}
+
+/* ───────── Utilidades de interfaz ───────── */
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fmt = v => String(Math.round(v * 100) / 100).replace('.', ',');
+const niceDate = (d, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(d + 'T12:00:00').toLocaleDateString('es-ES', opts);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const parse = v => { const n = Number(String(v).trim().replace(',', '.')); return String(v).trim() !== '' && Number.isFinite(n) ? n : null; };
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+const ui = { tab: 'hoy', date: iso(new Date()), day: null, open: null, chart: MAIN[0] };
+const currentDay = () => ui.day ?? session(ui.date)?.day ?? dayFor(ui.date) ?? 'Push A';
+
+/* ───────── Temporizador de descanso ───────── */
+let restEnd = 0, restTick;
+function startRest(sec) { restEnd = Date.now() + sec * 1000; clearInterval(restTick); restTick = setInterval(drawRest, 250); drawRest(); }
+function stopRest() { restEnd = 0; clearInterval(restTick); $('#rest').hidden = true; }
+function drawRest() {
+  if (!restEnd) return;
+  const left = Math.ceil((restEnd - Date.now()) / 1000);
+  if (left <= 0) { stopRest(); navigator.vibrate?.([200, 100, 200]); toast('Descanso terminado'); return; }
+  $('#rest').hidden = false;
+  $('#restTime').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+}
+
+/* ───────── Vistas ───────── */
+function viewHoy() {
+  const date = ui.date, day = currentDay(), s = session(date), today = iso(new Date());
+  const w = weekRaw(date), f = phaseOf(weekNo(date));
+  const list = DAYS[day].map(x => planFor(date, x));
+  const done = list.reduce((n, p) => n + Math.min(p.sets, s?.ex[p.name]?.length ?? 0), 0);
+  const total = list.reduce((n, p) => n + p.sets, 0);
+  if (ui.open === null) ui.open = list.find(p => (s?.ex[p.name]?.length ?? 0) < p.sets)?.name ?? '';
+
+  const head = `
+    <section class="hero">
+      <div class="eyebrow">${w < 1 ? `Empieza el ${niceDate(START, { day: 'numeric', month: 'long' })}` : w > 12 ? 'Plan completado' : `Semana ${w} de 12 · ${PHASES[f]}`}</div>
+      <h1>${esc(day)}</h1>
+      <div class="row between">
+        <label class="datebox">${date === today ? 'Hoy · ' : ''}${niceDate(date)}<input type="date" id="date" value="${date}" aria-label="Fecha de la sesión"></label>
+        <span class="count">${done}/${total} series</span>
+      </div>
+      <div class="bar"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
+      ${!dayFor(date) && !s ? '<p class="hint">Fin de semana: descanso o spinning. Puedes elegir una sesión si vas a entrenar.</p>' : ''}
+    </section>
+    <nav class="chips">${Object.keys(DAYS).map(d => `<button class="chip ${d === day ? 'on' : ''}" data-act="day" data-v="${d}">${d}</button>`).join('')}</nav>`;
+
+  const warm = `
+    <section class="card">
+      <h2>Entrada en calor · 15 min</h2>
+      ${WARMUP.map((t, i) => `<button class="check ${s?.warm[i] ? 'on' : ''}" data-act="warm" data-v="${i}" aria-pressed="${!!s?.warm[i]}"><span></span>${t}</button>`).join('')}
+    </section>`;
+
+  const cards = list.map((p, idx) => {
+    const sets = s?.ex[p.name] ?? [], sug = suggest(date, p), prev = pastOf(p.name, date).pop();
+    const open = ui.open === p.name, full = sets.length >= p.sets;
+    const rows = Math.max(p.sets, sets.length);
+    const prevKg = sets.length ? sets[sets.length - 1][0] : sug.kg;
+    const setRows = Array.from({ length: rows }, (_, i) => {
+      const v = sets[i], isNext = i === sets.length;
+      return `<div class="set ${v ? 'done' : ''} ${isNext ? 'next' : ''}">
+        <span class="n">${i + 1}</span>
+        <input inputmode="decimal" autocomplete="off" aria-label="Kilos serie ${i + 1}" data-f="kg" data-ex="${esc(p.name)}" data-i="${i}" value="${v ? fmt(v[0]) : ''}" placeholder="${prevKg === null ? 'kg' : fmt(prevKg)}" ${i > sets.length ? 'disabled' : ''}>
+        <input inputmode="numeric" autocomplete="off" aria-label="Repeticiones serie ${i + 1}" data-f="reps" data-ex="${esc(p.name)}" data-i="${i}" value="${v ? v[1] : ''}" placeholder="${sug.reps}" ${i > sets.length ? 'disabled' : ''}>
+        <button class="ok" data-act="log" data-ex="${esc(p.name)}" data-i="${i}" aria-label="${v ? 'Borrar serie' : 'Serie hecha'} ${i + 1}" ${i > sets.length ? 'disabled' : ''}>${v ? '✕' : '✓'}</button>
+      </div>`;
+    }).join('');
+    return `<article class="card ex ${full ? 'full' : ''}">
+      <button class="exhead" data-act="open" data-v="${esc(p.name)}" aria-expanded="${open}">
+        <span class="idx">${full ? '✓' : idx + 1}</span>
+        <span class="t"><b>${esc(p.name)}</b><small>${p.sets}×${p.range} · RIR ${p.rir} · ${p.rest} s${p.main ? ' · básico' : ''}</small></span>
+        <span class="count">${sets.length}/${p.sets}</span>
+      </button>
+      ${open ? `<div class="body">
+        <p class="hint">${prev ? `Anterior (${niceDate(prev[0], { day: 'numeric', month: 'short' })}): ${prev[1].map(a => fmt(a[0]) + '×' + a[1]).join(' · ')}` : 'Primera sesión: elige un peso que te deje ' + p.rir + ' reps en reserva.'}</p>
+        ${p.ham ? '<p class="hint warn">Progresa de forma gradual en este ejercicio.</p>' : ''}
+        <div class="set labels"><span></span><span>kg</span><span>reps</span><span></span></div>
+        ${setRows}
+        <button class="link" data-act="extra" data-ex="${esc(p.name)}">Añadir serie con los mismos datos</button>
+      </div>` : ''}
+    </article>`;
+  }).join('');
+
+  const spin = `
+    <section class="card">
+      <h2>Spinning</h2>
+      <div class="chips flat">${[['alta', 'Intensa'], ['suave', 'Suave (Z2)']].map(([v, t]) => `<button class="chip ${s?.spin === v ? 'on' : ''}" data-act="spin" data-v="${v}">${t}</button>`).join('')}</div>
+    </section>`;
+  return head + warm + cards + spin;
+}
+
+function viewHistorial() {
+  const dates = Object.keys(db.sessions).filter(d => {
+    const s = db.sessions[d];
+    return s.spin || Object.values(s.ex).some(a => a.length);
+  }).sort().reverse();
+  if (!dates.length) return '<h1>Historial</h1><p class="empty">Todavía no hay sesiones. Registra tu primera serie en "Entrenar".</p>';
+  return '<h1>Historial</h1>' + dates.map(d => {
+    const s = db.sessions[d], ex = Object.entries(s.ex).filter(([, a]) => a.length);
+    const vol = ex.reduce((n, [, a]) => n + a.reduce((m, [kg, r]) => m + kg * r, 0), 0);
+    return `<article class="card">
+      <div class="row between"><h2>${niceDate(d)} · ${ex.length ? esc(s.day) : 'Spinning'}</h2><button class="link" data-act="edit" data-v="${d}">Abrir</button></div>
+      <p class="hint">Semana ${weekNo(d)}${ex.length ? ` · ${plural(ex.reduce((n, [, a]) => n + a.length, 0), 'serie', 'series')} · ${Math.round(vol).toLocaleString('es-ES')} kg movidos` : ''}${s.spin ? ` · spinning ${s.spin === 'alta' ? 'intenso' : 'suave'}` : ''}</p>
+      ${ex.map(([n, a]) => `<p class="line"><b>${esc(n)}</b><span>${a.map(p => fmt(p[0]) + '×' + p[1]).join(' · ')}</span></p>`).join('')}
+    </article>`;
+  }).join('');
+}
+
+function chartSvg(points, label) {
+  if (!points.length) return '<p class="empty">Sin datos todavía.</p>';
+  const W = 340, H = 170, L = 36, R = 12, T = 14, B = 24;
+  const vals = points.map(p => p.v);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo) * 0.15 || 1; lo -= pad; hi += pad;
+  const t = points.map(p => Date.parse(p.d)), t0 = t[0], span = t[t.length - 1] - t0;
+  const x = i => span ? L + (t[i] - t0) / span * (W - L - R) : (L + W - R) / 2;
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const grid = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`).join('');
+  const dates = [0, points.length - 1].filter((v, i, a) => a.indexOf(v) === i)
+    .map((i, k) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${points.length === 1 ? 'middle' : k ? 'end' : 'start'}">${niceDate(points[i].d, { day: 'numeric', month: 'short' })}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${grid}${dates}
+    <polyline points="${points.map((p, i) => x(i) + ',' + y(p.v)).join(' ')}"/>
+    ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="3.5"><title>${niceDate(p.d)}: ${fmt(p.v)}</title></circle>`).join('')}</svg>`;
+}
+
+function viewProgreso() {
+  const names = [...new Set(Object.values(DAYS).flat().map(x => x[0]))];
+  const pr = progress(ui.chart);
+  const summary = MAIN.map(n => {
+    const p = progress(n);
+    return `<p class="line"><b>${esc(n)}</b><span>${p ? `${fmt(Math.round(p.last))} kg <em class="${p.pct >= 0 ? 'up' : 'down'}">${p.pct >= 0 ? '+' : ''}${fmt(Math.round(p.pct * 10) / 10)} %</em>` : '—'}</span></p>`;
+  }).join('');
+  const bodyDates = Object.keys(db.body).sort();
+  const last = db.body[ui.date] ?? {};
+  const weights = bodyDates.filter(d => db.body[d].peso).map(d => ({ d, v: db.body[d].peso }));
+  return `<h1>Progreso</h1>
+    <section class="card"><h2>1RM estimado · básicos</h2><p class="hint">Último valor y cambio frente a tu línea base (semanas 1-2).</p>${summary}</section>
+    <section class="card"><h2>Evolución</h2>
+      <select id="chart" aria-label="Ejercicio">${names.map(n => `<option ${n === ui.chart ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      ${chartSvg(pr?.all ?? [], '1RM estimado de ' + ui.chart)}
+      <p class="hint">1RM estimado (kg): Epley sobre reps + reserva objetivo. Supone que cumples el RIR; orientativo por encima de 10-12 reps.</p>
+    </section>
+    <section class="card"><h2>Medidas corporales</h2>
+      <p class="hint">Se guardan con fecha de ${niceDate(iso(new Date()))}.</p>
+      <form id="bodyForm" class="grid2">
+        ${[['peso', 'Peso (kg)'], ['brazo', 'Brazo (cm)'], ['pecho', 'Pecho (cm)'], ['muslo', 'Muslo (cm)']].map(([k, t]) => `<label>${t}<input name="${k}" inputmode="decimal" autocomplete="off" value="${db.body[iso(new Date())]?.[k] ? fmt(db.body[iso(new Date())][k]) : ''}"></label>`).join('')}
+        <button class="primary">Guardar medidas</button>
+      </form>
+      ${weights.length ? '<h3>Peso corporal</h3>' + chartSvg(weights, 'Peso corporal') : ''}
+      ${bodyDates.slice().reverse().map(d => `<p class="line"><b>${niceDate(d)}</b><span>${Object.entries(db.body[d]).map(([k, v]) => `${k} ${fmt(v)}`).join(' · ')}</span></p>`).join('')}
+    </section>`;
+}
+
+function viewPlan() {
+  const now = weekRaw(iso(new Date()));
+  const blocks = [[1, 1, 'Adaptación', '8-10 reps · RIR 2'], [2, 6, 'Hipertrofia', '8-10 reps · RIR 2→1 · +1 serie en S5-6'], [7, 7, 'Descarga', 'Mitad de series · −10 % de carga'], [8, 11, 'Fuerza', '5×4-6 · RIR 2→1'], [12, 12, 'Test', '3×3-5 · compara tu 1RM']];
+  const day = d => { const x = new Date(START + 'T12:00:00'); x.setDate(x.getDate() + d); return niceDate(iso(x), { day: 'numeric', month: 'short' }); };
+  return `<h1>Plan de 12 semanas</h1>
+    <section class="card">${blocks.map(([a, b, n, t]) => `<div class="block ${now >= a && now <= b ? 'on' : ''}"><b>${a === b ? 'S' + a : `S${a}-${b}`} · ${n}</b><small>${day((a - 1) * 7)} – ${day(b * 7 - 1)}</small><span>${t}</span></div>`).join('')}
+    <p class="hint">Las pautas de reps y series por bloque se aplican a los básicos. El resto mantiene su rango, con mitad de series en S7 y S12.</p></section>
+    <section class="card"><h2>Semana tipo</h2>${[['Lunes', 'Push A'], ['Martes', 'Pull A'], ['Miércoles', 'Brazos (S1-2) · Legs (desde S3)'], ['Jueves', 'Push B'], ['Viernes', 'Pull B']].map(([d, t]) => `<p class="line"><b>${d}</b><span>${t}</span></p>`).join('')}
+    <p class="hint">Spinning: lunes (intenso), viernes (suave), sábado (intenso). Domingo libre.</p></section>
+    ${Object.entries(DAYS).map(([d, ex]) => `<section class="card"><h2>${d}</h2>${ex.map(x => `<p class="line"><b>${esc(x[0])}${MAIN.includes(x[0]) ? ' ★' : ''}</b><span>${x[1]}×${x[2]}</span></p>`).join('')}</section>`).join('')}
+    <section class="card"><h2>Copia de seguridad</h2>
+      <p class="hint">Tus datos viven solo en este teléfono. Exporta una copia cada semana.</p>
+      <button class="primary" data-act="backup">Guardar copia (.json)</button>
+      <button class="ghost" data-act="csv">Exportar a Excel (.csv)</button>
+      <label class="ghost file">Restaurar copia<input type="file" id="import" accept=".json,application/json"></label>
+    </section>`;
+}
+
+const VIEWS = { hoy: viewHoy, historial: viewHistorial, progreso: viewProgreso, plan: viewPlan };
+function render() {
+  $('#view').innerHTML = VIEWS[ui.tab]();
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === ui.tab ? 'page' : 'false'));
+}
+
+/* ───────── Acciones ───────── */
+const field = (f, ex, i) => [...document.querySelectorAll(`input[data-f="${f}"]`)].find(e => e.dataset.ex === ex && e.dataset.i === String(i));
+function readSet(ex, i) {
+  const k = field('kg', ex, i), r = field('reps', ex, i);
+  const kg = parse(k.value || k.placeholder), reps = parse(r.value || r.placeholder);
+  if (kg === null || kg < 0 || kg > 999 || reps === null || reps < 1 || reps > 99 || !Number.isInteger(reps)) return null;
+  return [kg, reps];
+}
+function addSet(name, pair) {
+  const day = currentDay(), s = ensure(ui.date, day);
+  s.day = day;
+  (s.ex[name] ??= []).push(pair);
+  persist();
+  const p = planFor(ui.date, DAYS[day].find(x => x[0] === name));
+  if (ui.date === iso(new Date())) startRest(p.rest);
+  if (s.ex[name].length === p.sets) ui.open = null;
+  render();
+}
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+const ACTIONS = {
+  tab: v => { ui.tab = v; if (v === 'hoy') ui.open = null; window.scrollTo(0, 0); render(); },
+  day: v => { ui.day = v; ui.open = null; render(); },
+  open: v => { ui.open = ui.open === v ? '' : v; render(); },
+  warm: v => { const s = ensure(ui.date, currentDay()); s.warm[+v] = !s.warm[+v]; persist(); render(); },
+  spin: v => { const s = ensure(ui.date, currentDay()); s.spin = s.spin === v ? null : v; persist(); render(); },
+  log: (_, el) => {
+    const ex = el.dataset.ex, i = +el.dataset.i, sets = session(ui.date)?.ex[ex] ?? [];
+    if (i < sets.length) { sets.splice(i, 1); persist(); stopRest(); render(); return; }
+    const pair = readSet(ex, i);
+    if (!pair) return toast('Escribe kilos y repeticiones válidos');
+    addSet(ex, pair);
+  },
+  extra: (_, el) => {
+    const sets = session(ui.date)?.ex[el.dataset.ex];
+    if (!sets?.length) return toast('Registra primero una serie');
+    if (sets.length >= 10) return toast('Máximo 10 series');
+    addSet(el.dataset.ex, [...sets[sets.length - 1]]);
+    ui.open = el.dataset.ex; render();
+  },
+  edit: d => { ui.date = d; ui.day = db.sessions[d].day; ui.tab = 'hoy'; ui.open = null; window.scrollTo(0, 0); render(); },
+  skip: () => stopRest(),
+  more: () => { restEnd += 30000; drawRest(); },
+  backup: () => download(`registro-gym-${iso(new Date())}.json`, JSON.stringify(db), 'application/json'),
+  csv: () => {
+    const rows = ['fecha;semana;sesion;ejercicio;serie;kg;reps;1rm_estimado'];
+    for (const d of Object.keys(db.sessions).sort()) {
+      const s = db.sessions[d];
+      for (const [n, sets] of Object.entries(s.ex)) sets.forEach(([kg, reps], i) =>
+        rows.push([d, weekNo(d), s.day, n, i + 1, fmt(kg), reps, fmt(e1rm(d, n, [[kg, reps]]))].join(';')));
+    }
+    if (rows.length === 1) return toast('Todavía no hay series para exportar');
+    download(`registro-gym-${iso(new Date())}.csv`, '\ufeff' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+  },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (el && !el.disabled) ACTIONS[el.dataset.act]?.(el.dataset.v, el);
+});
+// Corregir una serie ya registrada se guarda al salir del campo.
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.id === 'date') { if (el.value) { ui.date = el.value; ui.day = null; ui.open = null; render(); } }
+  else if (el.id === 'chart') { ui.chart = el.value; render(); }
+  else if (el.id === 'import') {
+    try {
+      const data = clean(JSON.parse(await el.files[0].text()));
+      if (!confirm('Se reemplazarán los datos de este teléfono por los de la copia. ¿Continuar?')) return;
+      db = data; persist(); render(); toast('Copia restaurada');
+    } catch { toast('El archivo no es una copia válida'); }
+  } else if (el.dataset.f) {
+    const ex = el.dataset.ex, i = +el.dataset.i, sets = session(ui.date)?.ex[ex];
+    if (!sets || i >= sets.length) return;
+    const pair = readSet(ex, i);
+    if (!pair) { toast('Valor no válido'); el.value = el.dataset.f === 'kg' ? fmt(sets[i][0]) : sets[i][1]; return; }
+    sets[i] = pair; persist(); toast('Serie actualizada');
+  }
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'bodyForm') return;
+  e.preventDefault();
+  const row = {};
+  for (const [k, v] of new FormData(e.target)) { const n = parse(v); if (n !== null && n > 0 && n < 500) row[k] = n; }
+  if (!Object.keys(row).length) return toast('Escribe al menos una medida');
+  db.body[iso(new Date())] = row; persist(); render(); toast('Medidas guardadas');
+});
+// Si la app quedó abierta de un día para otro, vuelve a la fecha de hoy.
+let lastDay = iso(new Date());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const now = iso(new Date());
+  if (now !== lastDay) { lastDay = now; ui.date = now; ui.day = null; ui.open = null; render(); }
+  drawRest();
+});
+
+render();
+navigator.storage?.persist?.();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
