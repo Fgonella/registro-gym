@@ -97,6 +97,8 @@ function clean(raw) {
     for (const k of ['peso', 'brazo', 'pecho', 'muslo']) if (num(m[k]) && m[k] > 0) row[k] = m[k];
     if (Object.keys(row).length) out.body[d] = row;
   }
+  const food = cleanFood(raw.food);
+  if (food) out.food = food;
   return out;
 }
 
@@ -314,7 +316,7 @@ function viewPlan() {
     </section>`;
 }
 
-const VIEWS = { hoy: viewHoy, historial: viewHistorial, progreso: viewProgreso, plan: viewPlan };
+const VIEWS = { comida: viewComida, hoy: viewHoy, historial: viewHistorial, progreso: viewProgreso, plan: viewPlan };
 function render() {
   $('#view').innerHTML = VIEWS[ui.tab]();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === ui.tab ? 'page' : 'false'));
@@ -366,6 +368,7 @@ const ACTIONS = {
     ui.open = el.dataset.ex; render();
   },
   edit: d => { ui.date = d; ui.day = db.sessions[d].day; ui.tab = 'hoy'; ui.open = null; window.scrollTo(0, 0); render(); },
+  food: v => { ui.food = v; render(); },
   skip: () => stopRest(),
   more: () => { restEnd += 30000; drawRest(); },
   backup: () => download(`registro-gym-${iso(new Date())}.json`, JSON.stringify(db), 'application/json'),
@@ -390,6 +393,7 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'date') { if (el.value) { ui.date = el.value; ui.day = null; ui.open = null; render(); } }
   else if (el.id === 'chart') { ui.chart = el.value; render(); }
+  else if (el.dataset.meal) { (db.food.picks ??= {})[el.dataset.meal] = +el.value; persist(); render(); }
   else if (el.id === 'import') {
     try {
       const data = clean(JSON.parse(await el.files[0].text()));
@@ -405,6 +409,14 @@ document.addEventListener('change', async e => {
   }
 });
 document.addEventListener('submit', e => {
+  if (e.target.id === 'foodForm') {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(e.target));
+    const food = cleanFood({ peso: parse(v.peso), altura: parse(v.altura), edad: parse(v.edad), meta: v.meta, picks: db.food?.picks });
+    if (!food) return toast('Revisa peso, altura y edad');
+    db.food = food; persist(); window.scrollTo(0, 0); render(); toast('Plan calculado');
+    return;
+  }
   if (e.target.id !== 'bodyForm') return;
   e.preventDefault();
   const row = {};
