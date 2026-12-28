@@ -1,5 +1,5 @@
 // Funciona sin cobertura: responde desde la copia local y la actualiza en segundo plano.
-const CACHE = 'registro-gym-v6';
+const CACHE = 'registro-gym-v7';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'nutrition.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

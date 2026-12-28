@@ -195,10 +195,15 @@ function clean(raw) {
 }
 
 const session = date => db.sessions[date];
+const hasSets = s => !!s && Object.values(s.ex).some(a => a.length);
+// Mirar otra rutina en una fecha que ya tiene series es solo vista previa: lo registrado pertenece a su sesión.
+const isPreview = (date, day) => hasSets(session(date)) && session(date).day !== day;
+
 // Ejercicios del día. En cada hueco va la variante elegida o, si no, la que ya tenga series.
 // Lo registrado que no ocupa hueco se añade al final, para que nada quede oculto.
 function exercisesFor(date, day) {
-  const logged = n => session(date)?.ex[n]?.length > 0;
+  const ex = isPreview(date, day) ? {} : session(date)?.ex ?? {};
+  const logged = n => ex[n]?.length > 0;
   const hard = phaseOf(weekNo(date)) === 1;
   const list = DAYS[day].filter(x => hard || !EXTRA[day].includes(x[0])).map(x => {
     const options = [x[0], ...(ALT[x[0]] ?? []).filter(n => !DAYS[day].some(y => y[0] === n))];
@@ -206,7 +211,7 @@ function exercisesFor(date, day) {
     return { slot: x[0], options, x: name === x[0] ? x : [name, x[1], x[2], x[3], x[4], DEF[name][5], x[6], x[7]] };
   });
   const names = new Set(list.map(e => e.x[0]));
-  for (const n of Object.keys(session(date)?.ex ?? {})) if (logged(n) && !names.has(n)) list.push({ extra: true, options: [], x: DEF[n] });
+  for (const n of Object.keys(ex)) if (logged(n) && !names.has(n)) list.push({ extra: true, options: [], x: DEF[n] });
   return list;
 }
 // Pareja de superserie de un ejercicio: { first, second } con los nombres que tocan hoy, o null.
@@ -283,7 +288,7 @@ function drawRest() {
 
 /* ───────── Vistas ───────── */
 function viewHoy() {
-  const date = ui.date, day = currentDay(), s = session(date), today = iso(new Date());
+  const date = ui.date, day = currentDay(), preview = isPreview(date, day), saved = session(date), s = preview ? undefined : saved, today = iso(new Date());
   const w = weekRaw(date), f = phaseOf(weekNo(date));
   const list = exercisesFor(date, day).map(e => {
     const p = { ...planFor(date, e.x), slot: e.slot, options: e.options, pair: e.extra ? null : pairOf(date, day, e.x[0]) };
@@ -299,10 +304,11 @@ function viewHoy() {
       <h1>${esc(day)}</h1>
       <div class="row between">
         <label class="datebox">${date === today ? 'Hoy · ' : ''}${niceDate(date)}<input type="date" id="date" value="${date}" aria-label="Fecha de la sesión"></label>
-        <span class="count">${done}/${total} series</span>
+        <span class="count">${preview ? 'Vista previa' : `${done}/${total} series`}</span>
       </div>
       <div class="bar"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
-      ${!dayFor(date) && !s ? '<p class="hint">Fin de semana: descanso o spinning. Puedes elegir una sesión si vas a entrenar.</p>' : ''}
+      ${preview ? `<p class="hint">El ${niceDate(date)} ya tienes registrado ${esc(saved.day)}. Esto es solo una vista previa: para entrenar ${esc(day)}, elige su fecha arriba.</p><button class="link" data-act="retag" data-v="${esc(day)}">Me equivoqué: lo registrado era ${esc(day)}</button>` : ''}
+      ${!dayFor(date) && !saved ? '<p class="hint">Fin de semana: descanso o spinning. Puedes elegir una sesión si vas a entrenar.</p>' : ''}
     </section>
     <nav class="chips">${Object.keys(DAYS).map(d => `<button class="chip ${d === day ? 'on' : ''}" data-act="day" data-v="${d}">${d}</button>`).join('')}</nav>`;
 
@@ -338,10 +344,10 @@ function viewHoy() {
         ${p.pair ? `<p class="hint"><b>Superserie</b> con ${esc((p.pair.first.x[0] === p.name ? p.pair.second : p.pair.first).x[0])}: ${p.pair.first.x[0] === p.name ? 'pasa a él sin descansar' : 'descansa al terminar esta serie'}.</p>` : ''}
         ${p.drop ? '<p class="hint"><b>Remate:</b> última serie al fallo, baja un 25 % y sigue hasta el fallo sin descansar. Registra solo las reps antes de bajar.</p>' : ''}
         ${p.ham ? '<p class="hint warn">Progresa de forma gradual en este ejercicio.</p>' : ''}
-        <div class="set labels"><span></span><span>kg</span><span>reps</span><span></span></div>
+        ${preview ? '' : `<div class="set labels"><span></span><span>kg</span><span>reps</span><span></span></div>
         ${setRows}
         <button class="link" data-act="extra" data-ex="${esc(p.name)}">Añadir serie con los mismos datos</button>
-        ${p.options.filter(n => !list.some(q => q.name === n)).map(n => `<button class="link" data-act="swap" data-slot="${esc(p.slot)}" data-v="${esc(n)}">Cambiar a ${esc(n)}</button>`).join('')}
+        ${p.options.filter(n => !list.some(q => q.name === n)).map(n => `<button class="link" data-act="swap" data-slot="${esc(p.slot)}" data-v="${esc(n)}">Cambiar a ${esc(n)}</button>`).join('')}`}
       </div>` : ''}
     </article>`;
   }).join('');
@@ -351,13 +357,13 @@ function viewHoy() {
       <h2>Spinning</h2>
       <div class="chips flat">${[['alta', 'Intensa'], ['suave', 'Suave (Z2)']].map(([v, t]) => `<button class="chip ${s?.spin === v ? 'on' : ''}" data-act="spin" data-v="${v}">${t}</button>`).join('')}</div>
     </section>`;
-  return head + warm + cards + spin;
+  return preview ? head + cards : head + warm + cards + spin;
 }
 
 function viewHistorial() {
   const dates = Object.keys(db.sessions).filter(d => {
     const s = db.sessions[d];
-    return s.spin || Object.values(s.ex).some(a => a.length);
+    return s.spin || hasSets(s);
   }).sort().reverse();
   if (!dates.length) return '<h1>Historial</h1><p class="empty">Todavía no hay sesiones. Registra tu primera serie en "Entrenar".</p>';
   return '<h1>Historial</h1>' + dates.map(d => {
@@ -367,6 +373,7 @@ function viewHistorial() {
       <div class="row between"><h2>${niceDate(d)} · ${ex.length ? esc(s.day) : 'Spinning'}</h2><button class="link" data-act="edit" data-v="${d}">Abrir</button></div>
       <p class="hint">Semana ${weekNo(d)}${ex.length ? ` · ${plural(ex.reduce((n, [, a]) => n + a.length, 0), 'serie', 'series')} · ${Math.round(vol).toLocaleString('es-ES')} kg movidos` : ''}${s.spin ? ` · spinning ${s.spin === 'alta' ? 'intenso' : 'suave'}` : ''}</p>
       ${ex.map(([n, a]) => `<p class="line"><b>${esc(n)}</b><span>${a.map(p => fmt(p[0]) + '×' + p[1]).join(' · ')}</span></p>`).join('')}
+      <button class="link" data-act="remove" data-v="${d}">Borrar este día</button>
     </article>`;
   }).join('');
 }
@@ -494,6 +501,11 @@ const ACTIONS = {
     ui.open = el.dataset.ex; render();
   },
   edit: d => { ui.date = d; ui.day = db.sessions[d].day; ui.tab = 'hoy'; ui.open = null; window.scrollTo(0, 0); render(); },
+  retag: v => { session(ui.date).day = v; persist(); ui.open = null; render(); },
+  remove: d => {
+    if (!confirm(`¿Borrar todo lo registrado el ${niceDate(d)}? No se puede deshacer.`)) return;
+    delete db.sessions[d]; persist(); render(); toast('Día borrado');
+  },
   food: v => { ui.food = v; render(); },
   skip: () => stopRest(),
   more: () => { restEnd += 30000; drawRest(); },
