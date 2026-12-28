@@ -307,7 +307,7 @@ function viewHoy() {
         <span class="count">${preview ? 'Vista previa' : `${done}/${total} series`}</span>
       </div>
       <div class="bar"><i style="width:${total ? done / total * 100 : 0}%"></i></div>
-      ${preview ? `<p class="hint">El ${niceDate(date)} ya tienes registrado ${esc(saved.day)}. Esto es solo una vista previa: para entrenar ${esc(day)}, elige su fecha arriba.</p><button class="link" data-act="retag" data-v="${esc(day)}">Me equivoqué: lo registrado era ${esc(day)}</button>` : ''}
+      ${preview ? `<p class="hint">El ${niceDate(date)} ya tienes registrado ${esc(saved.day)}. Esto es solo una vista previa: para entrenar ${esc(day)}, elige su fecha arriba.</p>` : ''}
       ${!dayFor(date) && !saved ? '<p class="hint">Fin de semana: descanso o spinning. Puedes elegir una sesión si vas a entrenar.</p>' : ''}
     </section>
     <nav class="chips">${Object.keys(DAYS).map(d => `<button class="chip ${d === day ? 'on' : ''}" data-act="day" data-v="${d}">${d}</button>`).join('')}</nav>`;
@@ -373,6 +373,7 @@ function viewHistorial() {
       <div class="row between"><h2>${niceDate(d)} · ${ex.length ? esc(s.day) : 'Spinning'}</h2><button class="link" data-act="edit" data-v="${d}">Abrir</button></div>
       <p class="hint">Semana ${weekNo(d)}${ex.length ? ` · ${plural(ex.reduce((n, [, a]) => n + a.length, 0), 'serie', 'series')} · ${Math.round(vol).toLocaleString('es-ES')} kg movidos` : ''}${s.spin ? ` · spinning ${s.spin === 'alta' ? 'intenso' : 'suave'}` : ''}</p>
       ${ex.map(([n, a]) => `<p class="line"><b>${esc(n)}</b><span>${a.map(p => fmt(p[0]) + '×' + p[1]).join(' · ')}</span></p>`).join('')}
+      ${ex.length ? `<label class="hint">Cambiar tipo de sesión<select data-retag="${d}">${Object.keys(DAYS).map(n => `<option ${n === s.day ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       <button class="link" data-act="remove" data-v="${d}">Borrar este día</button>
     </article>`;
   }).join('');
@@ -501,7 +502,6 @@ const ACTIONS = {
     ui.open = el.dataset.ex; render();
   },
   edit: d => { ui.date = d; ui.day = db.sessions[d].day; ui.tab = 'hoy'; ui.open = null; window.scrollTo(0, 0); render(); },
-  retag: v => { session(ui.date).day = v; persist(); ui.open = null; render(); },
   remove: d => {
     if (!confirm(`¿Borrar todo lo registrado el ${niceDate(d)}? No se puede deshacer.`)) return;
     delete db.sessions[d]; persist(); render(); toast('Día borrado');
@@ -531,6 +531,13 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'date') { if (el.value) { ui.date = el.value; ui.day = null; ui.open = null; render(); } }
   else if (el.id === 'chart') { ui.chart = el.value; render(); }
+  else if (el.dataset.retag) {
+    const s = db.sessions[el.dataset.retag];
+    if (confirm(`¿Guardar el entrenamiento del ${niceDate(el.dataset.retag)} como ${el.value} en vez de ${s.day}? Tus series no cambian.`)) {
+      s.day = el.value; ui.day = null; ui.open = null; persist(); toast('Tipo de sesión cambiado');
+    }
+    render();
+  }
   else if (el.dataset.meal) { (db.food.picks ??= {})[el.dataset.meal] = +el.value; persist(); render(); }
   else if (el.id === 'import') {
     try {
