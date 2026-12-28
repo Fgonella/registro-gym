@@ -1,34 +1,43 @@
 'use strict';
 
 /* ───────── Plan: rutina y reglas de progresión ───────── */
-// [nombre, series, reps, reps iniciales, descanso s, paso kg, progresionGradual]
+// [nombre, series, reps, reps iniciales, descanso s, paso kg, progresionGradual, remate]
+// Orden: peso libre primero; máquina, discos o polea para rematar el músculo.
 const DAYS = {
   'Push A': [
     ['Press banca con barra', 4, '6-8', 8, 150, 2.5], ['Press inclinado con mancuernas', 3, '8-10', 10, 120, 2],
-    ['Press hombro sentado con mancuernas', 3, '8-10', 10, 120, 2], ['Aperturas con mancuernas', 3, '12-15', 12, 75, 1],
-    ['Elevaciones laterales con mancuernas', 4, '12-15', 12, 60, 1], ['Tríceps polea sentado', 3, '10-12', 12, 75, 2.5]],
+    ['Press hombro sentado con mancuernas', 3, '8-10', 10, 120, 2], ['Pec deck', 3, '12-15', 12, 75, 2.5, false, true],
+    ['Elevaciones laterales con mancuernas', 4, '12-15', 12, 60, 1], ['Tríceps polea sentado', 3, '10-12', 12, 75, 2.5, false, true]],
   'Pull A': [
-    ['Jalón al pecho', 4, '8-10', 10, 120, 2.5], ['Remo pecho apoyado con mancuernas', 4, '8-10', 10, 120, 2],
-    ['Pullover con mancuerna', 3, '10-12', 12, 90, 2], ['Pájaros pecho apoyado con mancuernas', 3, '12-15', 15, 60, 1],
+    ['Remo pecho apoyado con mancuernas', 4, '8-10', 10, 120, 2], ['Jalón al pecho', 4, '8-10', 10, 120, 2.5],
+    ['Pullover en máquina', 3, '10-12', 12, 90, 2.5, false, true], ['Pájaros pecho apoyado con mancuernas', 3, '12-15', 15, 60, 1],
     ['Curl con barra Z', 3, '8-12', 10, 75, 2.5], ['Curl martillo sentado', 3, '10-12', 12, 75, 2]],
   'Brazos': [
     ['Press hombro sentado con mancuernas', 3, '8-10', 10, 120, 2], ['Elevaciones laterales con mancuernas', 4, '12-20', 15, 60, 1],
-    ['Pájaros pecho apoyado con mancuernas', 3, '15', 15, 60, 1], ['Curl con barra Z', 3, '8-12', 10, 75, 2.5],
-    ['Press francés con barra Z', 3, '10-12', 12, 75, 2.5], ['Curl martillo sentado', 2, '10-12', 12, 75, 2],
-    ['Tríceps sobre cabeza con mancuerna', 2, '12-15', 12, 75, 2]],
+    ['Reverse pec deck', 3, '15', 15, 60, 2.5, false, true], ['Curl con barra Z', 3, '8-12', 10, 75, 2.5],
+    ['Press francés con barra Z', 3, '10-12', 12, 75, 2.5], ['Curl predicador máquina', 2, '10-12', 12, 75, 2.5, false, true],
+    ['Tríceps polea sentado', 2, '12-15', 12, 75, 2.5, false, true]],
   'Legs': [
-    ['Peso muerto rumano con mancuernas', 3, '8-10', 8, 150, 2, true], ['Sentadilla con barra, rango tolerado', 3, '8-10', 10, 150, 2.5, true],
-    ['Sentadilla búlgara con mancuernas', 3, '10-12', 10, 120, 2, true], ['Curl femoral sentado', 3, '10-12', 10, 90, 2.5, true],
-    ['Extensión de cuádriceps', 3, '12-15', 15, 90, 2.5], ['Gemelos de pie con mancuernas', 4, '12-15', 15, 60, 2]],
+    ['Sentadilla con barra, rango tolerado', 3, '8-10', 10, 150, 2.5, true], ['Peso muerto rumano con mancuernas', 3, '8-10', 8, 150, 2, true],
+    ['Prensa 45° con discos', 3, '10-12', 12, 120, 5, true], ['Curl femoral sentado', 3, '10-12', 10, 90, 2.5, true],
+    ['Extensión de cuádriceps', 3, '12-15', 15, 90, 2.5, false, true], ['Gemelos sentado con discos', 4, '12-15', 15, 60, 2.5]],
   'Push B': [
     ['Press inclinado con barra', 4, '6-10', 8, 150, 2.5], ['Press banca con mancuernas', 3, '8-10', 10, 120, 2],
-    ['Press militar sentado con barra', 3, '8-10', 10, 120, 2.5], ['Cruce poleas sentado', 3, '12-15', 12, 75, 2.5],
-    ['Elevaciones laterales con mancuernas', 4, '12-20', 15, 60, 1], ['Tríceps sobre cabeza con mancuerna', 3, '10-15', 12, 75, 2]],
+    ['Press militar sentado con barra', 3, '8-10', 10, 120, 2.5], ['Cruce poleas sentado', 3, '12-15', 12, 75, 2.5, false, true],
+    ['Lateral en polea', 4, '12-20', 15, 60, 1.25, false, true], ['Tríceps sobre cabeza con mancuerna', 3, '10-15', 12, 75, 2]],
   'Pull B': [
-    ['Jalón agarre neutro', 4, '8-10', 10, 120, 2.5], ['Remo a una mano con mancuerna', 4, '8-12', 10, 90, 2],
-    ['Pullover con mancuerna', 3, '12', 12, 90, 2], ['Pájaros pecho apoyado con mancuernas', 3, '15', 15, 60, 1],
-    ['Curl inclinado', 3, '10-12', 12, 75, 2], ['Curl concentrado con mancuerna', 3, '12-15', 12, 60, 1]],
+    ['Remo a una mano con mancuerna', 4, '8-12', 10, 90, 2], ['Jalón agarre neutro', 4, '8-10', 10, 120, 2.5],
+    ['Remo en máquina con discos', 3, '10-12', 12, 90, 2.5, false, true], ['Face pull sentado', 3, '15', 15, 60, 2.5],
+    ['Curl inclinado', 3, '10-12', 12, 75, 2], ['Curl en máquina', 3, '12-15', 12, 60, 2.5, false, true]],
 };
+// Solo como alternativa (o de una versión anterior de la rutina).
+const OTHER = [
+  ['Aperturas con mancuernas', 3, '12-15', 12, 75, 1], ['Pullover con mancuerna', 3, '10-12', 12, 90, 2],
+  ['Sentadilla búlgara con mancuernas', 3, '10-12', 10, 120, 2, true], ['Gemelos de pie con mancuernas', 4, '12-15', 15, 60, 2],
+  ['Curl concentrado con mancuerna', 3, '12-15', 12, 60, 1], ['Hack squat con discos', 3, '10-12', 12, 120, 5, true],
+  ['Press convergente con discos', 3, '8-10', 10, 120, 2.5], ['Press inclinado con discos', 3, '8-10', 10, 120, 2.5],
+  ['Press hombro con discos', 3, '8-10', 10, 120, 2.5], ['Jalón convergente con discos', 4, '8-10', 10, 120, 2.5],
+];
 // Rutina anterior (máquinas). No borrar: sin estos nombres, clean() descartaría las series ya registradas.
 const OLD_DAYS = {
   'Push A': [
@@ -60,25 +69,33 @@ const OLD_DAYS = {
 };
 // Alternativas en máquina o polea que se pueden elegir en cada ejercicio.
 const ALT = {
-  'Press banca con barra': ['Press pecho máquina'],
-  'Press inclinado con mancuernas': ['Press inclinado máquina'],
-  'Press hombro sentado con mancuernas': ['Press hombro máquina'],
-  'Aperturas con mancuernas': ['Pec deck', 'Cruce poleas sentado'],
+  'Press banca con barra': ['Press pecho máquina', 'Press convergente con discos'],
+  'Press inclinado con mancuernas': ['Press inclinado máquina', 'Press inclinado con discos'],
+  'Press hombro sentado con mancuernas': ['Press hombro máquina', 'Press hombro con discos'],
+  'Pec deck': ['Cruce poleas sentado', 'Aperturas con mancuernas'],
   'Elevaciones laterales con mancuernas': ['Lateral en máquina', 'Lateral en polea'],
-  'Remo pecho apoyado con mancuernas': ['Remo pecho apoyado'],
-  'Pullover con mancuerna': ['Pullover en máquina', 'Pullover en polea'],
-  'Pájaros pecho apoyado con mancuernas': ['Reverse pec deck', 'Face pull sentado'],
+  'Remo pecho apoyado con mancuernas': ['Remo pecho apoyado', 'Remo en máquina con discos'],
+  'Jalón al pecho': ['Jalón convergente con discos'],
+  'Jalón agarre neutro': ['Jalón convergente con discos'],
+  'Pullover en máquina': ['Pullover en polea', 'Pullover con mancuerna'],
+  'Pájaros pecho apoyado con mancuernas': ['Reverse pec deck'],
+  'Reverse pec deck': ['Pájaros pecho apoyado con mancuernas'],
+  'Face pull sentado': ['Pájaros pecho apoyado con mancuernas'],
   'Curl con barra Z': ['Curl predicador máquina'],
-  'Press francés con barra Z': ['Tríceps polea sentado'],
+  'Press francés con barra Z': ['Tríceps sobre cabeza con mancuerna'],
   'Tríceps sobre cabeza con mancuerna': ['Tríceps sobre cabeza'],
   'Peso muerto rumano con mancuernas': ['Peso muerto rumano'],
-  'Sentadilla con barra, rango tolerado': ['Prensa rango tolerado'],
-  'Gemelos de pie con mancuernas': ['Gemelos sentado'],
-  'Press inclinado con barra': ['Press inclinado Smith'],
-  'Press banca con mancuernas': ['Fondos en máquina'],
-  'Press militar sentado con barra': ['Press hombro Smith'],
+  'Sentadilla con barra, rango tolerado': ['Hack squat con discos'],
+  'Prensa 45° con discos': ['Sentadilla búlgara con mancuernas', 'Prensa rango tolerado'],
+  'Gemelos sentado con discos': ['Gemelos sentado', 'Gemelos de pie con mancuernas'],
+  'Press inclinado con barra': ['Press inclinado Smith', 'Press inclinado con discos'],
+  'Press banca con mancuernas': ['Fondos en máquina', 'Press convergente con discos'],
+  'Press militar sentado con barra': ['Press hombro Smith', 'Press hombro con discos'],
+  'Cruce poleas sentado': ['Pec deck', 'Aperturas con mancuernas'],
+  'Lateral en polea': ['Elevaciones laterales con mancuernas', 'Lateral en máquina'],
   'Remo a una mano con mancuerna': ['Remo unilateral apoyado'],
-  'Curl concentrado con mancuerna': ['Curl en máquina'],
+  'Remo en máquina con discos': ['Remo pecho apoyado', 'Pullover en polea'],
+  'Curl en máquina': ['Curl concentrado con mancuerna'],
 };
 const WARMUP = ['Movilidad de cadera y hombro', 'Activaciones', 'Abdominales (3 ejercicios)', 'Hiperextensiones'];
 const START = '2026-12-28';
@@ -86,8 +103,9 @@ const PHASES = ['Adaptación', 'Hipertrofia', 'Descarga', 'Fuerza', 'Test'];
 const MAIN = ['Press banca con barra', 'Jalón al pecho', 'Remo pecho apoyado con mancuernas', 'Press inclinado con barra', 'Press hombro sentado con mancuernas', 'Press militar sentado con barra'];
 const OLD_MAIN = ['Press pecho máquina', 'Jalón al pecho', 'Remo pecho apoyado', 'Press inclinado Smith', 'Press hombro máquina', 'Press hombro Smith'];
 const DEF = {};
-for (const x of [...Object.values(DAYS), ...Object.values(OLD_DAYS)].flat()) DEF[x[0]] ??= x;
-const loadNote = name => /barra/.test(name) ? 'Anota el total, barra incluida.'
+for (const x of [...Object.values(DAYS), ...Object.values(OLD_DAYS), OTHER].flat()) DEF[x[0]] ??= x;
+const loadNote = name => /discos/.test(name) ? 'Anota solo los kg de discos, sin contar la máquina.'
+  : /barra/.test(name) ? 'Anota el total, barra incluida.'
   : /mancuernas|martillo|Curl inclinado/.test(name) ? 'Anota los kg de una sola mancuerna, no la suma.' : '';
 
 const weekRaw = d => Math.floor((Date.parse(d) - Date.parse(START)) / 604800000) + 1;
@@ -99,7 +117,7 @@ const dayFor = d => {
 };
 
 function planFor(date, x) {
-  const [name, baseSets, baseRange, baseReps, baseRest, step, ham] = x;
+  const [name, baseSets, baseRange, baseReps, baseRest, step, ham, finisher] = x;
   const w = weekNo(date), f = phaseOf(w), main = MAIN.includes(name) || OLD_MAIN.includes(name);
   let sets = baseSets, range = baseRange, reps = baseReps, rest = baseRest;
   let rir = [2, w < 5 ? 2 : 1, 3, w < 10 ? 2 : 1, 1][f];
@@ -110,7 +128,7 @@ function planFor(date, x) {
   if (f === 2 || (f === 4 && !main)) sets = Math.ceil(sets / 2);
   if (ham && w <= 4) rir = 3;
   const bounds = range.split('-').map(Number);
-  return { name, w, f, sets, range, reps, rest, rir, step, main, ham, low: bounds[0], top: bounds[bounds.length - 1] };
+  return { name, w, f, sets, range, reps, rest, rir, step, main, ham, drop: !!finisher && (f === 1 || f === 3), low: bounds[0], top: bounds[bounds.length - 1] };
 }
 
 /* ───────── Datos (solo en este teléfono) ───────── */
@@ -163,9 +181,9 @@ const session = date => db.sessions[date];
 function exercisesFor(date, day) {
   const logged = n => session(date)?.ex[n]?.length > 0;
   const list = DAYS[day].map(x => {
-    const options = [x[0], ...(ALT[x[0]] ?? [])];
+    const options = [x[0], ...(ALT[x[0]] ?? []).filter(n => !DAYS[day].some(y => y[0] === n))];
     const name = ui.pick[`${date}|${x[0]}`] ?? options.find(logged) ?? x[0];
-    return { slot: x[0], options, x: name === x[0] ? x : [name, x[1], x[2], x[3], x[4], DEF[name][5], x[6]] };
+    return { slot: x[0], options, x: name === x[0] ? x : [name, x[1], x[2], x[3], x[4], DEF[name][5], x[6], x[7]] };
   });
   const names = new Set(list.map(e => e.x[0]));
   for (const n of Object.keys(session(date)?.ex ?? {})) if (logged(n) && !names.has(n)) list.push({ extra: true, options: [], x: DEF[n] });
@@ -290,6 +308,7 @@ function viewHoy() {
       ${open ? `<div class="body">
         <p class="hint">${prev ? `Anterior (${niceDate(prev[0], { day: 'numeric', month: 'short' })}): ${prev[1].map(a => fmt(a[0]) + '×' + a[1]).join(' · ')}` : 'Primera sesión: elige un peso que te deje ' + p.rir + ' reps en reserva.'}</p>
         ${loadNote(p.name) ? `<p class="hint">${loadNote(p.name)}</p>` : ''}
+        ${p.drop ? '<p class="hint"><b>Remate:</b> última serie al fallo, baja un 25 % y sigue hasta el fallo sin descansar. Registra solo las reps antes de bajar.</p>' : ''}
         ${p.ham ? '<p class="hint warn">Progresa de forma gradual en este ejercicio.</p>' : ''}
         <div class="set labels"><span></span><span>kg</span><span>reps</span><span></span></div>
         ${setRows}
@@ -376,10 +395,10 @@ function viewPlan() {
   const day = d => { const x = new Date(START + 'T12:00:00'); x.setDate(x.getDate() + d); return niceDate(iso(x), { day: 'numeric', month: 'short' }); };
   return `<h1>Plan de 12 semanas</h1>
     <section class="card">${blocks.map(([a, b, n, t]) => `<div class="block ${now >= a && now <= b ? 'on' : ''}"><b>${a === b ? 'S' + a : `S${a}-${b}`} · ${n}</b><small>${day((a - 1) * 7)} – ${day(b * 7 - 1)}</small><span>${t}</span></div>`).join('')}
-    <p class="hint">Las pautas de reps y series por bloque se aplican a los básicos. El resto mantiene su rango, con mitad de series en S7 y S12.</p></section>
+    <p class="hint">Las pautas de reps y series por bloque se aplican a los básicos. El resto mantiene su rango, con mitad de series en S7 y S12. Los marcados como remate llevan una bajada de peso en la última serie en S2-6 y S8-11.</p></section>
     <section class="card"><h2>Semana tipo</h2>${[['Lunes', 'Push A'], ['Martes', 'Pull A'], ['Miércoles', 'Brazos (S1-2) · Legs (desde S3)'], ['Jueves', 'Push B'], ['Viernes', 'Pull B']].map(([d, t]) => `<p class="line"><b>${d}</b><span>${t}</span></p>`).join('')}
     <p class="hint">Spinning: lunes (intenso), viernes (suave), sábado (intenso). Domingo libre.</p></section>
-    ${Object.entries(DAYS).map(([d, ex]) => `<section class="card"><h2>${d}</h2>${ex.map(x => `<p class="line"><b>${esc(x[0])}${MAIN.includes(x[0]) ? ' ★' : ''}</b><span>${x[1]}×${x[2]}</span></p>`).join('')}</section>`).join('')}
+    ${Object.entries(DAYS).map(([d, ex]) => `<section class="card"><h2>${d}</h2>${ex.map(x => `<p class="line"><b>${esc(x[0])}${MAIN.includes(x[0]) ? ' ★' : ''}${x[7] ? ' · remate' : ''}</b><span>${x[1]}×${x[2]}</span></p>`).join('')}</section>`).join('')}
     <section class="card"><h2>Copia de seguridad</h2>
       <p class="hint">Tus datos viven solo en este teléfono. Exporta una copia cada semana.</p>
       <button class="primary" data-act="backup">Guardar copia (.json)</button>
