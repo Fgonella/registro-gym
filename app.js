@@ -7,28 +7,46 @@ const DAYS = {
   'Push A': [
     ['Press banca con barra', 4, '6-8', 8, 150, 2.5], ['Press inclinado con mancuernas', 3, '8-10', 10, 120, 2],
     ['Press hombro sentado con mancuernas', 3, '8-10', 10, 120, 2], ['Pec deck', 3, '12-15', 12, 75, 2.5, false, true],
-    ['Elevaciones laterales con mancuernas', 4, '12-15', 12, 60, 1], ['Tríceps polea sentado', 3, '10-12', 12, 75, 2.5, false, true]],
+    ['Elevaciones laterales con mancuernas', 4, '12-15', 12, 60, 1], ['Tríceps polea sentado', 3, '10-12', 12, 75, 2.5, false, true],
+    ['Fondos en máquina', 3, '10-12', 12, 75, 2.5]],
   'Pull A': [
     ['Remo pecho apoyado con mancuernas', 4, '8-10', 10, 120, 2], ['Jalón al pecho', 4, '8-10', 10, 120, 2.5],
     ['Pullover en máquina', 3, '10-12', 12, 90, 2.5, false, true], ['Pájaros pecho apoyado con mancuernas', 3, '12-15', 15, 60, 1],
+    ['Encogimientos con mancuernas', 3, '10-12', 12, 60, 2],
     ['Curl con barra Z', 3, '8-12', 10, 75, 2.5], ['Curl martillo sentado', 3, '10-12', 12, 75, 2]],
   'Brazos': [
     ['Press hombro sentado con mancuernas', 3, '8-10', 10, 120, 2], ['Elevaciones laterales con mancuernas', 4, '12-20', 15, 60, 1],
     ['Reverse pec deck', 3, '15', 15, 60, 2.5, false, true], ['Curl con barra Z', 3, '8-12', 10, 75, 2.5],
-    ['Press francés con barra Z', 3, '10-12', 12, 75, 2.5], ['Curl predicador máquina', 2, '10-12', 12, 75, 2.5, false, true],
-    ['Tríceps polea sentado', 2, '12-15', 12, 75, 2.5, false, true]],
+    ['Press francés con barra Z', 3, '10-12', 12, 75, 2.5], ['Curl predicador máquina', 3, '10-12', 12, 75, 2.5, false, true],
+    ['Tríceps polea sentado', 3, '12-15', 12, 75, 2.5, false, true]],
   'Legs': [
     ['Sentadilla con barra, rango tolerado', 3, '8-10', 10, 150, 2.5, true], ['Peso muerto rumano con mancuernas', 3, '8-10', 8, 150, 2, true],
     ['Prensa 45° con discos', 3, '10-12', 12, 120, 5, true], ['Curl femoral sentado', 3, '10-12', 10, 90, 2.5, true],
-    ['Extensión de cuádriceps', 3, '12-15', 15, 90, 2.5, false, true], ['Gemelos sentado con discos', 4, '12-15', 15, 60, 2.5]],
+    ['Extensión de cuádriceps', 3, '12-15', 15, 90, 2.5, false, true], ['Gemelos sentado con discos', 4, '12-15', 15, 60, 2.5],
+    ['Abductores máquina', 2, '15', 15, 60, 2.5], ['Aductores máquina', 2, '15', 15, 60, 2.5]],
   'Push B': [
     ['Press inclinado con barra', 4, '6-10', 8, 150, 2.5], ['Press banca con mancuernas', 3, '8-10', 10, 120, 2],
     ['Press militar sentado con barra', 3, '8-10', 10, 120, 2.5], ['Cruce poleas sentado', 3, '12-15', 12, 75, 2.5, false, true],
-    ['Lateral en polea', 4, '12-20', 15, 60, 1.25, false, true], ['Tríceps sobre cabeza con mancuerna', 3, '10-15', 12, 75, 2]],
+    ['Lateral en polea', 4, '12-20', 15, 60, 1.25, false, true], ['Tríceps sobre cabeza con mancuerna', 3, '10-15', 12, 75, 2],
+    ['Tríceps polea sentado', 3, '10-12', 12, 75, 2.5, false, true]],
   'Pull B': [
     ['Remo a una mano con mancuerna', 4, '8-12', 10, 90, 2], ['Jalón agarre neutro', 4, '8-10', 10, 120, 2.5],
     ['Remo en máquina con discos', 3, '10-12', 12, 90, 2.5, false, true], ['Face pull sentado', 3, '15', 15, 60, 2.5],
-    ['Curl inclinado', 3, '10-12', 12, 75, 2], ['Curl en máquina', 3, '12-15', 12, 60, 2.5, false, true]],
+    ['Curl inverso con barra Z', 3, '12-15', 12, 60, 2.5], ['Curl inclinado', 3, '10-12', 12, 75, 2], ['Curl en máquina', 3, '12-15', 12, 60, 2.5, false, true]],
+};
+// Volumen extra: solo en hipertrofia (S2-6).
+const EXTRA = {
+  'Push A': ['Fondos en máquina'], 'Pull A': ['Encogimientos con mancuernas'], 'Brazos': [],
+  'Legs': ['Abductores máquina', 'Aductores máquina'], 'Push B': ['Tríceps polea sentado'], 'Pull B': ['Curl inverso con barra Z'],
+};
+// Superseries (S2-6 y S8-11): el segundo ejercicio va sin descanso tras el primero.
+const SUPER = {
+  'Push A': [['Pec deck', 'Elevaciones laterales con mancuernas'], ['Tríceps polea sentado', 'Fondos en máquina']],
+  'Pull A': [['Pájaros pecho apoyado con mancuernas', 'Encogimientos con mancuernas'], ['Curl con barra Z', 'Curl martillo sentado']],
+  'Brazos': [['Elevaciones laterales con mancuernas', 'Reverse pec deck'], ['Curl con barra Z', 'Press francés con barra Z'], ['Curl predicador máquina', 'Tríceps polea sentado']],
+  'Legs': [['Abductores máquina', 'Aductores máquina']],
+  'Push B': [['Cruce poleas sentado', 'Lateral en polea'], ['Tríceps sobre cabeza con mancuerna', 'Tríceps polea sentado']],
+  'Pull B': [['Face pull sentado', 'Curl inverso con barra Z'], ['Curl inclinado', 'Curl en máquina']],
 };
 // Solo como alternativa (o de una versión anterior de la rutina).
 const OTHER = [
@@ -126,6 +144,7 @@ function planFor(date, x) {
   if (main && f === 3) { range = '4-6'; reps = 5; sets = 5; rest = 180; }
   if (main && f === 4) { range = '3-5'; reps = 4; sets = 3; rest = 180; }
   if (f === 2 || (f === 4 && !main)) sets = Math.ceil(sets / 2);
+  if (!main && !ham && (f === 1 || f === 3)) rir = 1;
   if (ham && w <= 4) rir = 3;
   const bounds = range.split('-').map(Number);
   return { name, w, f, sets, range, reps, rest, rir, step, main, ham, drop: !!finisher && (f === 1 || f === 3), low: bounds[0], top: bounds[bounds.length - 1] };
@@ -180,7 +199,8 @@ const session = date => db.sessions[date];
 // Lo registrado que no ocupa hueco se añade al final, para que nada quede oculto.
 function exercisesFor(date, day) {
   const logged = n => session(date)?.ex[n]?.length > 0;
-  const list = DAYS[day].map(x => {
+  const hard = phaseOf(weekNo(date)) === 1;
+  const list = DAYS[day].filter(x => hard || !EXTRA[day].includes(x[0])).map(x => {
     const options = [x[0], ...(ALT[x[0]] ?? []).filter(n => !DAYS[day].some(y => y[0] === n))];
     const name = ui.pick[`${date}|${x[0]}`] ?? options.find(logged) ?? x[0];
     return { slot: x[0], options, x: name === x[0] ? x : [name, x[1], x[2], x[3], x[4], DEF[name][5], x[6], x[7]] };
@@ -188,6 +208,13 @@ function exercisesFor(date, day) {
   const names = new Set(list.map(e => e.x[0]));
   for (const n of Object.keys(session(date)?.ex ?? {})) if (logged(n) && !names.has(n)) list.push({ extra: true, options: [], x: DEF[n] });
   return list;
+}
+// Pareja de superserie de un ejercicio: { first, second } con los nombres que tocan hoy, o null.
+function pairOf(date, day, name) {
+  if (![1, 3].includes(phaseOf(weekNo(date)))) return null;
+  const list = exercisesFor(date, day).filter(e => !e.extra), slot = list.find(e => e.x[0] === name)?.slot;
+  const pair = SUPER[day].find(a => a.includes(slot))?.map(n => list.find(e => e.slot === n));
+  return pair?.every(Boolean) ? { first: pair[0], second: pair[1] } : null;
 }
 function ensure(date, day) {
   return db.sessions[date] ??= { day, ex: {}, warm: WARMUP.map(() => false), spin: null };
@@ -259,7 +286,7 @@ function viewHoy() {
   const date = ui.date, day = currentDay(), s = session(date), today = iso(new Date());
   const w = weekRaw(date), f = phaseOf(weekNo(date));
   const list = exercisesFor(date, day).map(e => {
-    const p = { ...planFor(date, e.x), slot: e.slot, options: e.options };
+    const p = { ...planFor(date, e.x), slot: e.slot, options: e.options, pair: e.extra ? null : pairOf(date, day, e.x[0]) };
     return e.extra ? { ...p, sets: s.ex[p.name].length } : p;
   });
   const done = list.reduce((n, p) => n + Math.min(p.sets, s?.ex[p.name]?.length ?? 0), 0);
@@ -302,12 +329,13 @@ function viewHoy() {
     return `<article class="card ex ${full ? 'full' : ''}">
       <button class="exhead" data-act="open" data-v="${esc(p.name)}" aria-expanded="${open}">
         <span class="idx">${full ? '✓' : idx + 1}</span>
-        <span class="t"><b>${esc(p.name)}</b><small>${p.sets}×${p.range} · RIR ${p.rir} · ${p.rest} s${p.main ? ' · básico' : ''}</small></span>
+        <span class="t"><b>${esc(p.name)}</b><small>${p.sets}×${p.range} · RIR ${p.rir} · ${p.rest} s${p.main ? ' · básico' : ''}${p.pair ? ' · superserie' : ''}</small></span>
         <span class="count">${sets.length}/${p.sets}</span>
       </button>
       ${open ? `<div class="body">
         <p class="hint">${prev ? `Anterior (${niceDate(prev[0], { day: 'numeric', month: 'short' })}): ${prev[1].map(a => fmt(a[0]) + '×' + a[1]).join(' · ')}` : 'Primera sesión: elige un peso que te deje ' + p.rir + ' reps en reserva.'}</p>
         ${loadNote(p.name) ? `<p class="hint">${loadNote(p.name)}</p>` : ''}
+        ${p.pair ? `<p class="hint"><b>Superserie</b> con ${esc((p.pair.first.x[0] === p.name ? p.pair.second : p.pair.first).x[0])}: ${p.pair.first.x[0] === p.name ? 'pasa a él sin descansar' : 'descansa al terminar esta serie'}.</p>` : ''}
         ${p.drop ? '<p class="hint"><b>Remate:</b> última serie al fallo, baja un 25 % y sigue hasta el fallo sin descansar. Registra solo las reps antes de bajar.</p>' : ''}
         ${p.ham ? '<p class="hint warn">Progresa de forma gradual en este ejercicio.</p>' : ''}
         <div class="set labels"><span></span><span>kg</span><span>reps</span><span></span></div>
@@ -395,10 +423,10 @@ function viewPlan() {
   const day = d => { const x = new Date(START + 'T12:00:00'); x.setDate(x.getDate() + d); return niceDate(iso(x), { day: 'numeric', month: 'short' }); };
   return `<h1>Plan de 12 semanas</h1>
     <section class="card">${blocks.map(([a, b, n, t]) => `<div class="block ${now >= a && now <= b ? 'on' : ''}"><b>${a === b ? 'S' + a : `S${a}-${b}`} · ${n}</b><small>${day((a - 1) * 7)} – ${day(b * 7 - 1)}</small><span>${t}</span></div>`).join('')}
-    <p class="hint">Las pautas de reps y series por bloque se aplican a los básicos. El resto mantiene su rango, con mitad de series en S7 y S12. Los marcados como remate llevan una bajada de peso en la última serie en S2-6 y S8-11.</p></section>
+    <p class="hint">Las pautas de reps y series por bloque se aplican a los básicos. El resto mantiene su rango, con mitad de series en S7 y S12. Los marcados como remate llevan una bajada de peso en la última serie en S2-6 y S8-11, igual que las superseries. Los marcados como S2-6 son volumen extra de hipertrofia.</p></section>
     <section class="card"><h2>Semana tipo</h2>${[['Lunes', 'Push A'], ['Martes', 'Pull A'], ['Miércoles', 'Brazos (S1-2) · Legs (desde S3)'], ['Jueves', 'Push B'], ['Viernes', 'Pull B']].map(([d, t]) => `<p class="line"><b>${d}</b><span>${t}</span></p>`).join('')}
     <p class="hint">Spinning: lunes (intenso), viernes (suave), sábado (intenso). Domingo libre.</p></section>
-    ${Object.entries(DAYS).map(([d, ex]) => `<section class="card"><h2>${d}</h2>${ex.map(x => `<p class="line"><b>${esc(x[0])}${MAIN.includes(x[0]) ? ' ★' : ''}${x[7] ? ' · remate' : ''}</b><span>${x[1]}×${x[2]}</span></p>`).join('')}</section>`).join('')}
+    ${Object.entries(DAYS).map(([d, ex]) => `<section class="card"><h2>${d}</h2>${ex.map(x => `<p class="line"><b>${esc(x[0])}${MAIN.includes(x[0]) ? ' ★' : ''}${x[7] ? ' · remate' : ''}${EXTRA[d].includes(x[0]) ? ' · S2-6' : ''}</b><span>${x[1]}×${x[2]}</span></p>`).join('')}${SUPER[d].map(a => `<p class="hint">Superserie: ${a.map(esc).join(' + ')}</p>`).join('')}</section>`).join('')}
     <section class="card"><h2>Copia de seguridad</h2>
       <p class="hint">Tus datos viven solo en este teléfono. Exporta una copia cada semana.</p>
       <button class="primary" data-act="backup">Guardar copia (.json)</button>
@@ -427,8 +455,14 @@ function addSet(name, pair) {
   (s.ex[name] ??= []).push(pair);
   persist();
   const p = planFor(ui.date, exercisesFor(ui.date, day).find(e => e.x[0] === name).x);
-  if (ui.date === iso(new Date())) startRest(p.rest);
-  if (s.ex[name].length === p.sets) ui.open = null;
+  const n = s.ex[name].length, duo = pairOf(ui.date, day, name), count = e => s.ex[e.x[0]]?.length ?? 0;
+  const goSecond = duo?.first.x[0] === name && count(duo.second) < Math.min(n, planFor(ui.date, duo.second.x).sets);
+  if (goSecond) { stopRest(); ui.open = duo.second.x[0]; toast(`Sin descanso: ${ui.open}`); }
+  else {
+    if (ui.date === iso(new Date())) startRest(p.rest);
+    if (duo?.second.x[0] === name && count(duo.first) < planFor(ui.date, duo.first.x).sets) ui.open = duo.first.x[0];
+    else if (n === p.sets) ui.open = null;
+  }
   render();
 }
 function download(name, text, type) {
